@@ -37,7 +37,7 @@ const Register = () => {
       setTimeout(() => navigate("/login"), 2000);
     } catch (err) {
       console.error(err.response?.data);
-      setError(err.response?.data?.message || "Registration failed.");
+      setError(err.response?.data?.msg || "Registration failed.");
     }
   };
 
@@ -66,6 +66,7 @@ const Register = () => {
             type="email"
             onChange={handleChange}
             required
+            placeholder="Enter your university email"
           />
           <TextField
             fullWidth

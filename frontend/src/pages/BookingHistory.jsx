@@ -2,6 +2,7 @@ import {
   Alert,
   Box,
   Typography,
+  Button,
 } from "@mui/material";
 import { DataGrid } from "@mui/x-data-grid";
 import Paper from "@mui/material/Paper";
@@ -28,7 +29,7 @@ const BookingHistory = () => {
       );
       setUpcomingBookings(upcomingBookings);
       setPastBookings(pastBookings);
-      console.log("Booking history fetched:", res.data.pastbookings);
+      console.log("Booking history fetched:", res.data.bookings);
     } catch (err) {
       console.error("Failed to fetch Booking history:", err);
       setMessage("Failed to fetch Booking history.");
@@ -43,6 +44,7 @@ const BookingHistory = () => {
 
   const cancelBooking = async (bookingId) => {
     try {
+      console.log("Attempting to cancel booking:", bookingId);
       const res = await axios.post(
         `${API_BASE_URL}/booking/cancel`,
         { bookingId },
@@ -56,7 +58,7 @@ const BookingHistory = () => {
       console.error("Failed to cancel booking:", err);
       setMessage("Failed to cancel booking.");
     }
-  }
+  };
 
   return (
     <Box sx={{ width: "100%", minHeight: "100vh", p: 4 }}>
@@ -82,6 +84,7 @@ const BookingHistory = () => {
               bookingTime: b.bookingTime ? new Date(b.bookingTime).toLocaleString() : "N/A",
               rideStartTime: b.rideStartTime ? new Date(b.rideStartTime).toLocaleString() : "N/A",
               rideEndTime: b.rideEndTime ? new Date(b.rideEndTime).toLocaleString() : "N/A",
+              status: b.status, // Include status in the row data
             }))}
             columns={[
               { field: "routeName", headerName: "Route", width: 150 },
@@ -99,23 +102,23 @@ const BookingHistory = () => {
                 sortable: false,
                 filterable: false,
                 renderCell: (params) => (
-                  <Box>
-                    <button
-                      style={{
-                        background: "#d32f2f",
-                        color: "#fff",
-                        border: "none",
-                        borderRadius: 4,
-                        padding: "6px 12px",
-                        cursor: "pointer",
-                        fontWeight: 500,
-                      }}
-                      onClick={() => cancelBooking(params.row.bookingId)}
-                      disabled={params.row.status !== "upcoming"}
-                    >
-                      Cancel
-                    </button>
-                  </Box>
+                  <Button
+                    variant="contained"
+                    color="error"
+                    size="small"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      console.log("Cancel button clicked for:", params.row.bookingId);
+                      cancelBooking(params.row.bookingId);
+                    }}
+                    disabled={params.row.status !== "upcoming"}
+                    sx={{
+                      fontWeight: 500,
+                      minWidth: 80,
+                    }}
+                  >
+                    Cancel
+                  </Button>
                 ),
               },
             ]}
@@ -177,7 +180,7 @@ const BookingHistory = () => {
             disableRowSelectionOnClick
             getRowId={(row) => row.id}
             localeText={{
-              noRowsLabel: "No pastbookings yet.",
+              noRowsLabel: "No past bookings yet.",
             }}
           />
         </Paper>

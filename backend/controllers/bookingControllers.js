@@ -36,7 +36,7 @@ const createBooking = async (req, res) => {
     const estimatedTime = calculateTravelTime(route, sourceStopId, destinationStopId);
     const arrivalTime = calculateArrivalTimeAtStop(route, sourceStopId);
     const departureTime = calculateArrivalTimeAtStop(route, destinationStopId);
-    
+
     const user = await User.findById(userId);
     if (!user || user.walletBalance < fare)
       return res.status(400).json({ msg: "Insufficient wallet balance" });
@@ -93,7 +93,7 @@ const createBooking = async (req, res) => {
     });
 
     res.status(201).json({
-      message: "Ride booked successfully!",
+      msg: "Ride booked successfully!",
       fare,
       estimatedTime: `${estimatedTime} mins`,
     });
@@ -137,7 +137,7 @@ const cancelBooking = async (req, res) => {
       status: 'success',
     });
 
-    res.json({ message: "Booking cancelled successfully" });
+    res.json({ msg: "Booking cancelled successfully" });
   } catch (err) {
     console.error("Error cancelling booking:", err);
     res.status(500).json({ msg: "Server Error" });

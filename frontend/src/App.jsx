@@ -16,10 +16,6 @@ import ManageStops from "./pages/admin/ManageStops";
 import ManageRoutes from "./pages/admin/ManageRoutes";
 import ManageShuttles from "./pages/admin/ManageShuttles";
 
-// import LiveShuttleTracking from "./pages/LiveShuttleTracking";
-// import ShuttleBooking from "./pages/ShuttleBooking";
-// import UserDashboard from "./pages/UserDashboard";
-
 function App() {
   return (
     <ThemeProvider theme={theme}>
@@ -56,23 +52,6 @@ function App() {
                   </ProtectedRoute>
                 }
               />
-              {/* 
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <UserDashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/tracking"
-                element={
-                  <ProtectedRoute>
-                    <LiveShuttleTracking />
-                  </ProtectedRoute>
-                }
-              /> */}
               <Route
                 path="/admin/users"
                 element={

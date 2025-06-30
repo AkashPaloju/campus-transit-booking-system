@@ -1,5 +1,4 @@
-import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
-import { Box, Button, Container, Fab, Typography } from "@mui/material";
+import { Box, Button, Container, Typography } from "@mui/material";
 import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
@@ -51,7 +50,7 @@ const Home = () => {
                 mt: 2,
               }}
               onClick={() =>
-                navigate(user.role === "admin" ? "/admin" : "/booking")
+                navigate(user.role === "admin" ? "/admin/users" : "/booking")
               }
             >
               {user.role === "admin"
@@ -89,23 +88,6 @@ const Home = () => {
                 Register
               </Button>
             </Box>
-          )}
-
-          {/* Admin Floating Button */}
-          {user?.role === "admin" && (
-            <Fab
-              color="secondary"
-              aria-label="admin"
-              onClick={() => navigate("/admin")}
-              sx={{
-                position: "fixed",
-                bottom: 20,
-                right: 20,
-                boxShadow: 4,
-              }}
-            >
-              <AdminPanelSettingsIcon />
-            </Fab>
           )}
         </Container>
       </Box>

@@ -32,7 +32,7 @@ const register = async (req, res) => {
     // If the email is in the university's admin emails, set role to admin
     const isAdmin = university.universityAdminEmails.includes(email);
     const role = isAdmin ? "admin" : "student";
-    
+
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = new User({

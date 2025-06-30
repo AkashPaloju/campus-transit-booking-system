@@ -59,7 +59,7 @@ const getBestRoutes = async (req, res) => {
     }
 
     if (matchedRoutes.length === 0) {
-      return res.status(404).json({ msg: "No valid routes found in correct stop order" });
+      return res.status(404).json({ msg: "No valid routes found" });
     }
 
     res.json({ bestRoutes: matchedRoutes });
