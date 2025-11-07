@@ -1,20 +1,28 @@
-import { get } from "mongoose";
 import Stop from "../models/Stop.js";
 import User from "../models/User.js";
-
+import redisClient from "../config/redisClient.js";
 
 // Get all stops available in the university of the logged-in user
 const getAllStops = async (req, res) => {
   try {
     const userId = req.user.userId; // from auth middleware
     const user = await User.findById(userId);
-    const stops = await Stop.find({ universityId: user.universityId }).sort({ name: 1 });
+    const universityId = user.universityId;
 
+    const cacheKey = `stops:${universityId}`;
+    const cachedStops = await redisClient.get(cacheKey);
+    if (cachedStops) {
+      return res.json({ stops: JSON.parse(cachedStops), cached: true });
+    }
+
+    const stops = await Stop.find({ universityId }).sort({ name: 1 });
     if (!stops || stops.length === 0) {
       return res.status(404).json({ msg: "No stops found for this university" });
     }
 
-    res.json({ stops });
+    await redisClient.setEx(cacheKey, 600, JSON.stringify(stops));
+
+    res.json({ stops, cached: false });
 
   } catch (err) {
     console.error("Error fetching stops:", err);
