@@ -2,6 +2,18 @@ import Stop from "../models/Stop.js";
 import User from "../models/User.js";
 import redisClient from "../config/redisClient.js";
 
+const stopCacheKey = (universityId) => `stops:${universityId}`;
+
+const invalidateStopCache = async (universityId) => {
+  if (!redisClient?.isReady) return;
+
+  try {
+    await redisClient.del(stopCacheKey(universityId));
+  } catch (err) {
+    console.warn("Stop cache invalidation failed:", err.message);
+  }
+};
+
 // Get all stops available in the university of the logged-in user
 const getAllStops = async (req, res) => {
   try {
@@ -9,10 +21,16 @@ const getAllStops = async (req, res) => {
     const user = await User.findById(userId);
     const universityId = user.universityId;
 
-    const cacheKey = `stops:${universityId}`;
-    const cachedStops = await redisClient.get(cacheKey);
-    if (cachedStops) {
-      return res.json({ stops: JSON.parse(cachedStops), cached: true });
+    const cacheKey = stopCacheKey(universityId);
+    if (redisClient?.isReady) {
+      try {
+        const cachedStops = await redisClient.get(cacheKey);
+        if (cachedStops) {
+          return res.json({ stops: JSON.parse(cachedStops), cached: true });
+        }
+      } catch (err) {
+        console.warn("Stop cache read failed:", err.message);
+      }
     }
 
     const stops = await Stop.find({ universityId }).sort({ name: 1 });
@@ -20,7 +38,11 @@ const getAllStops = async (req, res) => {
       return res.status(404).json({ msg: "No stops found for this university" });
     }
 
-    await redisClient.setEx(cacheKey, 600, JSON.stringify(stops));
+    if (redisClient?.isReady) {
+      await redisClient.setEx(cacheKey, 600, JSON.stringify(stops)).catch((err) => {
+        console.warn("Stop cache write failed:", err.message);
+      });
+    }
 
     res.json({ stops, cached: false });
 
@@ -72,6 +94,7 @@ const createStop = async (req, res) => {
       campusZone,
       universityId
     });
+    await invalidateStopCache(universityId);
 
     res.status(201).json({ msg: "Stop created successfully" });
 
@@ -90,6 +113,7 @@ const deleteStop = async (req, res) => {
     if (!stop) {
       return res.status(404).json({ msg: "Stop not found" });
     }
+    await invalidateStopCache(universityId);
 
     res.json({ msg: "Stop deleted successfully" });
 
@@ -121,6 +145,7 @@ const updateStop = async (req, res) => {
     if (!stop) {
       return res.status(404).json({ msg: "Stop not found" });
     }
+    await invalidateStopCache(universityId);
 
     res.json({ msg: "Stop updated successfully", stop });
 

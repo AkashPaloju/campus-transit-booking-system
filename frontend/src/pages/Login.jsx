@@ -30,7 +30,7 @@ const Login = () => {
         formData
       );
       login(res.data.token, res.data.user);
-      navigate("/booking");
+      navigate(res.data.user.role === "admin" ? "/admin/users" : "/booking");
     } catch (err) {
       console.log(err);
       setError("Invalid email or password.");

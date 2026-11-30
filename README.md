@@ -78,6 +78,8 @@ frontend/
 
 ## Getting Started
 
+See [Local setup](docs/local-setup.md) to start MongoDB, Express, and React. The [sample campus guide](docs/sample-campus.md) covers seeding accounts and routes and rehearsing the booking and admin flows.
+
 ### Prerequisites
 
 - Node.js (v18+ recommended)

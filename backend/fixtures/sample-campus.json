@@ -1,0 +1,132 @@
+{
+  "university": {
+    "universityId": "IIITJ",
+    "universityName": "IIIT Jabalpur",
+    "universityLocation": "Jabalpur, Madhya Pradesh, India",
+    "universityDomain": "iiitdmj.ac.in"
+  },
+  "users": [
+    {
+      "name": "Alice",
+      "email": "alice@iiitdmj.ac.in",
+      "password": "Test@123",
+      "role": "student",
+      "walletBalance": 500
+    },
+    {
+      "name": "Bob",
+      "email": "bob@iiitdmj.ac.in",
+      "password": "Test@123",
+      "role": "student",
+      "walletBalance": 500
+    },
+    {
+      "name": "John Doe",
+      "email": "john.doe@iiitdmj.ac.in",
+      "password": "Test@123",
+      "role": "student",
+      "walletBalance": 500
+    },
+    {
+      "name": "Campus Admin",
+      "email": "admin@iiitdmj.ac.in",
+      "password": "Test@123",
+      "role": "admin",
+      "walletBalance": 0
+    }
+  ],
+  "stops": [
+    {
+      "key": "panini",
+      "name": "Panini Hostel",
+      "campusZone": "Residential",
+      "location": {
+        "lat": 23.175,
+        "lng": 80.026
+      }
+    },
+    {
+      "key": "sac",
+      "name": "Student Activity Center",
+      "campusZone": "Student Facilities",
+      "location": {
+        "lat": 23.176,
+        "lng": 80.027
+      }
+    },
+    {
+      "key": "lhtc",
+      "name": "LHTC",
+      "campusZone": "Academic",
+      "location": {
+        "lat": 23.177,
+        "lng": 80.028
+      }
+    }
+  ],
+  "routes": [
+    {
+      "key": "express",
+      "name": "LHTC Express",
+      "stopKeys": [
+        "panini",
+        "lhtc"
+      ],
+      "timingSlots": [
+        {
+          "startTime": "08:00",
+          "endTime": "08:10",
+          "days": [
+            "Mon",
+            "Tue",
+            "Wed",
+            "Thu",
+            "Fri",
+            "Sat",
+            "Sun"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "sac",
+      "name": "SAC Connector",
+      "stopKeys": [
+        "panini",
+        "sac",
+        "lhtc"
+      ],
+      "timingSlots": [
+        {
+          "startTime": "08:15",
+          "endTime": "08:30",
+          "days": [
+            "Mon",
+            "Tue",
+            "Wed",
+            "Thu",
+            "Fri",
+            "Sat",
+            "Sun"
+          ]
+        }
+      ]
+    }
+  ],
+  "shuttles": [
+    {
+      "shuttleNumber": "IIITJ-01",
+      "routeKey": "express",
+      "capacity": 12,
+      "occupancy": 0,
+      "active": true
+    },
+    {
+      "shuttleNumber": "IIITJ-02",
+      "routeKey": "sac",
+      "capacity": 3,
+      "occupancy": 0,
+      "active": true
+    }
+  ]
+}
