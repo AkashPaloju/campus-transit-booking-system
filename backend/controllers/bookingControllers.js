@@ -6,90 +6,81 @@ import Booking from '../models/Booking.js';
 import Transaction from '../models/Transaction.js';
 import { calculateFare, calculateArrivalTimeAtStop, calculateTravelTime } from '../utils/fareAndTimeCalculator.js';
 
-// Create a booking
+class BookingError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
 const createBooking = async (req, res) => {
-  // const session = await mongoose.startSession();
+  const { sourceStopId, destinationStopId, routeId } = req.body;
+  const userId = req.user.userId;
+
+  if (!sourceStopId || !destinationStopId || !routeId || sourceStopId === destinationStopId) {
+    return res.status(400).json({ msg: "Invalid source, destination or route" });
+  }
 
   try {
-    const { sourceStopId, destinationStopId, routeId } = req.body;
-    const userId = req.user.userId;
+    const { fare, estimatedTime } = await mongoose.connection.transaction(async (session) => {
+      const route = await Route.findById(routeId).session(session);
+      if (!route) throw new BookingError(404, "Route not found");
 
-    if (!sourceStopId || !destinationStopId || !routeId || sourceStopId === destinationStopId) {
-      return res.status(400).json({ msg: "Invalid source, destination or route" });
-    }
+      const fare = calculateFare(route, sourceStopId, destinationStopId);
+      if (fare === null) throw new BookingError(400, "Invalid stop order for selected route");
 
-    const route = await Route.findById(routeId);
-    if (!route) return res.status(404).json({ msg: "Route not found" });
+      const shuttle = await Shuttle.findOne({ currentRoute: route._id }).session(session);
+      if (!shuttle) throw new BookingError(400, "No shuttle available on selected route");
 
-    const stopIds = route.stops.map(id => id.toString());
-    const srcIndex = stopIds.indexOf(sourceStopId);
-    const dstIndex = stopIds.indexOf(destinationStopId);
+      const estimatedTime = calculateTravelTime(route, sourceStopId, destinationStopId);
+      const rideStartTime = calculateArrivalTimeAtStop(route, sourceStopId);
+      const rideEndTime = calculateArrivalTimeAtStop(route, destinationStopId);
 
-    if (srcIndex === -1 || dstIndex === -1 || srcIndex >= dstIndex)
-      return res.status(400).json({ msg: "Invalid stop order for selected route" });
+      const nextOccupancy = { $add: [{ $ifNull: ["$occupancy", 0] }, 1] };
+      const reservation = await Shuttle.updateOne(
+        {
+          _id: shuttle._id,
+          currentRoute: route._id,
+          active: true,
+          $expr: { $lte: [nextOccupancy, "$capacity"] },
+        },
+        [{ $set: { occupancy: nextOccupancy } }],
+        { session }
+      );
+      if (reservation.matchedCount === 0) {
+        throw new BookingError(409, "No seats available on the selected shuttle");
+      }
 
-    const shuttle = await Shuttle.findOne({ currentRoute: route._id });
-    if (!shuttle)
-      return res.status(400).json({ msg: "No shuttle available on selected route" });
+      const debit = await User.updateOne(
+        { _id: userId, walletBalance: { $gte: fare } },
+        { $inc: { walletBalance: -fare } },
+        { session }
+      );
+      if (debit.matchedCount === 0) {
+        throw new BookingError(400, "Insufficient wallet balance");
+      }
 
-    const fare = calculateFare(route, sourceStopId, destinationStopId);
-    const estimatedTime = calculateTravelTime(route, sourceStopId, destinationStopId);
-    const arrivalTime = calculateArrivalTimeAtStop(route, sourceStopId);
-    const departureTime = calculateArrivalTimeAtStop(route, destinationStopId);
+      const [booking] = await Booking.create([{
+        userId,
+        shuttleId: shuttle._id,
+        routeId: route._id,
+        sourceStopId,
+        destinationStopId,
+        fare,
+        rideStartTime,
+        rideEndTime,
+      }], { session });
+      await Transaction.create([{
+        userId,
+        bookingId: booking._id,
+        amount: fare,
+        type: "debit",
+        paymentMethod: "wallet",
+        description: "Booking fare",
+        status: "success",
+      }], { session });
 
-    const user = await User.findById(userId);
-    if (!user || user.walletBalance < fare)
-      return res.status(400).json({ msg: "Insufficient wallet balance" });
-
-    // Todo: Implement transaction handling
-    // await session.withTransaction(async () => {
-    //   user.walletBalance -= fare;
-    //   await user.save({ session });
-
-    //   await Transaction.create([{
-    //     userId,
-    //     amount: fare,
-    //     type: 'debit',
-    //     paymentMethod: 'wallet',
-    //     description: 'Booking fare',
-    //     status: 'success',
-    //   }], { session });
-
-    //   await Booking.create([{
-    //     userId,
-    //     shuttleId: shuttle._id,
-    //     routeId: route._id,
-    //     sourceStop: sourceStopId,
-    //     destinationStop: destinationStopId,
-    //     fare,
-    //     status: 'booked',
-    //     bookingTime: new Date(),
-    //   }], { session });
-    // });
-    // await session.endSession();
-
-    user.walletBalance -= fare;
-    await user.save();
-    shuttle.occupancy += 1; // Increment shuttle occupancy
-    await shuttle.save();
-    await Transaction.create({
-      userId,
-      amount: fare,
-      type: 'debit',
-      paymentMethod: 'wallet',
-      description: 'Booking fare',
-      status: 'success',
-    });
-    await Booking.create({
-      userId,
-      shuttleId: shuttle._id,
-      routeId: route._id,
-      sourceStopId,
-      destinationStopId,
-      fare,
-      bookingTime: new Date(),
-      rideStartTime: arrivalTime,
-      rideEndTime: departureTime,
+      return { fare, estimatedTime };
     });
 
     res.status(201).json({
@@ -97,53 +88,72 @@ const createBooking = async (req, res) => {
       fare,
       estimatedTime: `${estimatedTime} mins`,
     });
-
   } catch (err) {
+    if (err instanceof BookingError) {
+      return res.status(err.status).json({ msg: err.message });
+    }
     console.error("Booking Error:", err);
-    // await session.abortTransaction();
-    // await session.endSession();
     res.status(500).json({ msg: "Booking failed." });
   }
 };
 
 const cancelBooking = async (req, res) => {
+  const { bookingId } = req.body ?? {};
+  const { userId } = req.user;
+
+  if (!mongoose.isObjectIdOrHexString(bookingId)) {
+    return res.status(400).json({ msg: "Invalid booking ID" });
+  }
+
   try {
-    const bookingId = req.body.bookingId;
-    const userId = req.user.userId;
+    await mongoose.connection.transaction(async (session) => {
+      const booking = await Booking.findOneAndUpdate(
+        { _id: bookingId, userId, status: "upcoming" },
+        { $set: { status: "cancelled" } },
+        { session }
+      );
+      if (!booking) {
+        const exists = await Booking.exists({ _id: bookingId, userId }).session(session);
+        if (!exists) throw new BookingError(404, "Booking not found");
+        throw new BookingError(400, "Only upcoming rides can be cancelled");
+      }
 
-    const booking = await Booking.findOne({ _id: bookingId, userId });
-    if (!booking) return res.status(404).json({ msg: "Booking not found" });
-    if (booking.status !== 'upcoming') {
-      return res.status(400).json({ msg: "Only upcoming rides can be cancelled" });
-    }
-    booking.status = 'cancelled';
-    await booking.save();
+      const release = await Shuttle.updateOne(
+        { _id: booking.shuttleId, occupancy: { $gt: 0 } },
+        { $inc: { occupancy: -1 } },
+        { session }
+      );
+      if (release.matchedCount === 0) {
+        throw new BookingError(409, "Could not release the seat for this booking");
+      }
 
-    const shuttle = await Shuttle.findById(booking.shuttleId);
-    shuttle.occupancy -= 1;
-    await shuttle.save();
+      const refund = await User.updateOne(
+        { _id: userId },
+        { $inc: { walletBalance: booking.fare } },
+        { session }
+      );
+      if (refund.matchedCount === 0) throw new BookingError(404, "User not found");
 
-    const user = await User.findById(userId);
-    if (!user) return res.status(404).json({ msg: "User not found" });
-    user.walletBalance += booking.fare;
-    await user.save();
-
-    await Transaction.create({
-      userId,
-      amount: booking.fare,
-      type: 'credit',
-      paymentMethod: 'wallet',
-      description: 'Booking cancellation refund',
-      status: 'success',
+      await Transaction.create([{
+        userId,
+        bookingId: booking._id,
+        amount: booking.fare,
+        type: "credit",
+        paymentMethod: "wallet",
+        description: "Booking cancellation refund",
+        status: "success",
+      }], { session });
     });
 
     res.json({ msg: "Booking cancelled successfully" });
   } catch (err) {
+    if (err instanceof BookingError) {
+      return res.status(err.status).json({ msg: err.message });
+    }
     console.error("Error cancelling booking:", err);
     res.status(500).json({ msg: "Server Error" });
   }
 };
-
 
 // Get all bookings for the current user, with populated shuttle, route, and stop names
 const getUserBookings = async (req, res) => {

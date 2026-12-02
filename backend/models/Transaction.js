@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 
 const TransactionSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  bookingId: { type: mongoose.Schema.Types.ObjectId, ref: 'Booking' },
   amount: { type: Number, required: true },
   type: { type: String, enum: ['credit', 'debit'], required: true },
   description: { type: String },

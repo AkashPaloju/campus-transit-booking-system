@@ -34,7 +34,7 @@ const getBestRoutes = async (req, res) => {
       }
 
       const shuttle = await Shuttle.findOne({ currentRoute: route._id });
-      if (!shuttle || !shuttle.active || (shuttle.capacity === shuttle.occupancy)) continue;
+      if (!shuttle || !shuttle.active || (shuttle.occupancy ?? 0) + 1 > shuttle.capacity) continue;
 
       const estimatedTime = calculateTravelTime(route, source, destination);
       const fare = calculateFare(route, source, destination);
@@ -54,7 +54,7 @@ const getBestRoutes = async (req, res) => {
         fare,
         estimatedTime: `${estimatedTime} mins`,
         arrivalTime: arrivalTime,
-        availableSeats: `${shuttle.capacity - shuttle.occupancy}/${shuttle.capacity}`,
+        availableSeats: `${shuttle.capacity - (shuttle.occupancy ?? 0)}/${shuttle.capacity}`,
       });
     }
 
