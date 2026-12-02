@@ -1,6 +1,6 @@
 import Route from "../models/Route.js";
 import Stop from "../models/Stop.js";
-import Shuttle from "../models/Shuttle.js";
+import Shuttle, { hasAvailableSeat } from "../models/Shuttle.js";
 import User from "../models/User.js";
 import { calculateFare, calculateArrivalTimeAtStop, calculateTravelTime } from "../utils/fareAndTimeCalculator.js";
 
@@ -34,7 +34,7 @@ const getBestRoutes = async (req, res) => {
       }
 
       const shuttle = await Shuttle.findOne({ currentRoute: route._id });
-      if (!shuttle || !shuttle.active || (shuttle.occupancy ?? 0) + 1 > shuttle.capacity) continue;
+      if (!shuttle || !hasAvailableSeat(shuttle)) continue;
 
       const estimatedTime = calculateTravelTime(route, source, destination);
       const fare = calculateFare(route, source, destination);

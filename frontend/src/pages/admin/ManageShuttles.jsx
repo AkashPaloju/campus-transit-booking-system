@@ -134,8 +134,9 @@ const ManageShuttles = () => {
       errors.shuttleNumber = 'Shuttle number is required';
     }
     
-    if (!formData.capacity || isNaN(formData.capacity) || parseInt(formData.capacity) <= 0) {
-      errors.capacity = 'Capacity must be a positive number';
+    const capacity = Number(formData.capacity);
+    if (!Number.isSafeInteger(capacity) || capacity <= 0) {
+      errors.capacity = 'Capacity must be a positive whole number';
     }
 
     // Check for duplicate shuttle numbers (only for new shuttles or when changing number)
@@ -206,7 +207,7 @@ const ManageShuttles = () => {
 
       const requestData = {
         shuttleNumber: formData.shuttleNumber.trim(),
-        capacity: parseInt(formData.capacity),
+        capacity: Number(formData.capacity),
         currentRoute: formData.currentRoute || null,
         active: formData.active,
         currentLocation: formData.currentLocation.trim() || null,
@@ -551,7 +552,7 @@ const ManageShuttles = () => {
               fullWidth
               error={!!formErrors.capacity}
               helperText={formErrors.capacity}
-              inputProps={{ min: 1 }}
+              inputProps={{ min: 1, step: 1 }}
             />
             <FormControl fullWidth>
               <InputLabel>Current Route</InputLabel>

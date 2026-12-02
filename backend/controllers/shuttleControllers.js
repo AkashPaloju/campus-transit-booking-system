@@ -1,4 +1,4 @@
-import Shuttle from "../models/Shuttle.js";
+import Shuttle, { isNonNegativeSafeInteger } from "../models/Shuttle.js";
 import mongoose from "mongoose";
 
 const getAllShuttles = async (req, res) => {
@@ -54,12 +54,12 @@ const createShuttle = async (req, res) => {
     const universityId = req.universityId;
 
     // Validation
-    if (!shuttleNumber || !capacity) {
+    if (!shuttleNumber || capacity === undefined) {
       return res.status(400).json({ msg: "Shuttle number and capacity are required" });
     }
 
-    if (capacity <= 0) {
-      return res.status(400).json({ msg: "Capacity must be greater than 0" });
+    if (!isNonNegativeSafeInteger(capacity) || capacity === 0) {
+      return res.status(400).json({ msg: "Capacity must be a positive whole number" });
     }
 
     // Check if shuttle already exists
@@ -114,12 +114,12 @@ const updateShuttle = async (req, res) => {
     }
 
     // Validation
-    if (capacity && capacity <= 0) {
-      return res.status(400).json({ msg: "Capacity must be greater than 0" });
+    if (capacity !== undefined && (!isNonNegativeSafeInteger(capacity) || capacity === 0)) {
+      return res.status(400).json({ msg: "Capacity must be a positive whole number" });
     }
 
-    if (occupancy && occupancy < 0) {
-      return res.status(400).json({ msg: "Occupancy cannot be negative" });
+    if (occupancy !== undefined && !isNonNegativeSafeInteger(occupancy)) {
+      return res.status(400).json({ msg: "Occupancy must be a non-negative whole number" });
     }
 
     // Validate currentRoute if provided
@@ -231,8 +231,8 @@ const updateShuttleOccupancy = async (req, res) => {
       return res.status(400).json({ msg: "Invalid shuttle ID" });
     }
 
-    if (occupancy < 0) {
-      return res.status(400).json({ msg: "Occupancy cannot be negative" });
+    if (!isNonNegativeSafeInteger(occupancy)) {
+      return res.status(400).json({ msg: "Occupancy must be a non-negative whole number" });
     }
 
     const shuttle = await Shuttle.findOne({ _id: shuttleId, universityId });

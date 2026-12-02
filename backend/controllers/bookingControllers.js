@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Route from '../models/Route.js';
-import Shuttle from '../models/Shuttle.js';
+import Shuttle, { hasAvailableSeat } from '../models/Shuttle.js';
 import Booking from '../models/Booking.js';
 import Transaction from '../models/Transaction.js';
 import { calculateFare, calculateArrivalTimeAtStop, calculateTravelTime } from '../utils/fareAndTimeCalculator.js';
@@ -31,6 +31,9 @@ const createBooking = async (req, res) => {
 
       const shuttle = await Shuttle.findOne({ currentRoute: route._id }).session(session);
       if (!shuttle) throw new BookingError(400, "No shuttle available on selected route");
+      if (!hasAvailableSeat(shuttle)) {
+        throw new BookingError(409, "No seats available on the selected shuttle");
+      }
 
       const estimatedTime = calculateTravelTime(route, sourceStopId, destinationStopId);
       const rideStartTime = calculateArrivalTimeAtStop(route, sourceStopId);
