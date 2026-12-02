@@ -23,34 +23,37 @@ tar -xzf .local-demo/mongodb/community.tgz -C .local-demo/mongodb --strip-compon
 **Terminal 1 — MongoDB**
 
 ```sh
-.local-demo/mongodb/bin/mongod --bind_ip 127.0.0.1 --port 37017 \
+.local-demo/mongodb/bin/mongod --bind_ip 127.0.0.1 --port 37017 --replSet shuttle-local \
   --dbpath .local-demo/data --logpath .local-demo/mongod.log --logappend
 ```
 
-**Terminal 2 — Express**
-
-Keep the MongoDB URI and signing key in the ignored `.local-demo/backend.env` file. If the file already exists, use it. For a fresh checkout, create it once from the repository root.
+This single-member replica set supports transactions for local development. After MongoDB starts, initialize it once from a separate terminal, or rerun this command to check that the primary is ready.
 
 ```sh
-if [ ! -f .local-demo/backend.env ]; then
-  (umask 077
-   printf 'MONGODB_URI=mongodb://127.0.0.1:37017/shuttle_demo_local\nJWT_SECRET=%s\nREDIS_URL=redis://127.0.0.1:6380\nHOST=127.0.0.1\nPORT=5001\n' \
-     "$(openssl rand -hex 32)" > .local-demo/backend.env)
-fi
+(cd backend && node scripts/initLocalReplicaSet.js)
 ```
 
-If this is a new database, [seed the sample campus once](sample-campus.md#prepare-a-sample-database). For regular startup, connect to the existing database with the same environment file.
+For Compass, use the same MongoDB URI as Express, including `?replicaSet=shuttle-local`.
+
+**Terminal 2 — Express**
+
+For a fresh checkout, copy the backend template from the repository root. Keep using the same `backend/.env` on future runs.
 
 ```sh
-(cd backend && node --env-file=../.local-demo/backend.env server.js)
+cp -n backend/.env.example backend/.env
+```
+
+Set `JWT_SECRET` in `backend/.env` to a random value from `openssl rand -hex 32`. The template points to the local replica set. If you already have rehearsal data, keep the database name in your existing URI. For a new database, [seed the sample campus once](sample-campus.md#prepare-a-sample-database).
+
+```sh
+(cd backend && npm start)
 ```
 
 **Terminal 3 — React**
 
 ```sh
-cd frontend
-VITE_API_BASE_URL=http://127.0.0.1:5001/api \
-  npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+cp -n frontend/.env.example frontend/.env
+(cd frontend && npm run dev -- --host 127.0.0.1 --port 5173 --strictPort)
 ```
 
 Open [the application](http://127.0.0.1:5173/). Use Ctrl+C in each server terminal to stop it.
@@ -64,7 +67,7 @@ mkdir -p .local-demo/redis
 redis-server --bind 127.0.0.1 --port 6380 --dir .local-demo/redis --save "" --appendonly no
 ```
 
-Set `REDIS_URL=redis://127.0.0.1:6380` in `.local-demo/backend.env` and restart Express if needed. Leave the value empty to start without Redis.
+Set `REDIS_URL=redis://127.0.0.1:6380` in `backend/.env` and restart Express if needed. Leave the value empty to start without Redis.
 
 Sign in and open **Book a Shuttle** to populate the cache. Use another terminal to inspect it.
 

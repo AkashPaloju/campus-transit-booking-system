@@ -80,42 +80,7 @@ frontend/
 
 See [Local setup](docs/local-setup.md) to start MongoDB, Express, and React. The [sample campus guide](docs/sample-campus.md) covers seeding accounts and routes and rehearsing the booking and admin flows.
 
-### Prerequisites
-
-- Node.js (v18+ recommended)
-- MongoDB
-- Redis
-
-### Backend Setup
-
-1. `cd backend`
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Create a `.env` file with:
-   ```env
-   PORT=5000
-   MONGO_URI=your_mongodb_connection_string
-   JWT_SECRET=your_jwt_secret
-   REDIS_URL=redis://localhost:6379
-   ```
-4. Start the backend:
-   ```bash
-   npm start
-   ```
-
-### Frontend Setup
-
-1. `cd frontend`
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the frontend:
-   ```bash
-   npm run dev
-   ```
+Use Node 22 and a MongoDB replica set. Redis is optional. Copy [backend/.env.example](backend/.env.example) to `backend/.env` and [frontend/.env.example](frontend/.env.example) to `frontend/.env`, then fill in the backend signing key and connection settings as needed.
 
 ---
 

@@ -9,7 +9,7 @@ import Shuttle from "../models/Shuttle.js";
 import Transaction from "../models/Transaction.js";
 
 const uri = process.argv[2] || "";
-if (!/^mongodb:\/\/127\.0\.0\.1:37017\/shuttle_demo_[a-z0-9_]+$/.test(uri)) {
+if (!/^mongodb:\/\/127\.0\.0\.1:37017\/shuttle_demo_[a-z0-9_]+(?:\?replicaSet=shuttle-local)?$/.test(uri)) {
   throw new Error("Pass a new shuttle_demo_* database URI on 127.0.0.1:37017.");
 }
 

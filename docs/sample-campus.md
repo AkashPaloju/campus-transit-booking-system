@@ -5,11 +5,11 @@
 Install dependencies, [start local MongoDB, and create the backend environment file](local-setup.md#run-the-local-servers) first. Run these commands from the repository root once for a new database.
 
 ```sh
-demo_uri="$(node --env-file=.local-demo/backend.env -p 'process.env.MONGODB_URI')"
+demo_uri="$(node --env-file=backend/.env -p 'process.env.MONGODB_URI')"
 (cd backend && node scripts/seedSampleCampus.js "$demo_uri")
 ```
 
-The seed accepts a fresh `shuttle_demo_*` database on `127.0.0.1:37017` and refuses to write to one with existing collections. Regular restarts reuse that database. If you deliberately want a separate rehearsal database, choose a different name in `.local-demo/backend.env` before seeding. The older `npm run seed` command clears collections.
+The seed accepts a fresh `shuttle_demo_*` database on `127.0.0.1:37017` and refuses to write to one with existing collections. Regular restarts reuse that database. If you deliberately want a separate rehearsal database, choose a different name in `backend/.env` before seeding. The older `npm run seed` command clears collections.
 
 After the sample seed succeeds, [start Express](local-setup.md#run-the-local-servers). It uses the MongoDB URI from the same environment file.
 
