@@ -6,7 +6,7 @@ A Smart Campus Transit Solution for Universities
 
 ## Overview
 
-This project is a full-stack Shuttle Management System designed to provide efficient, cost-effective, and seamless transportation for students and staff across a university campus. It features real-time shuttle booking, route optimization, digital fare management, trip history tracking, and an admin dashboard for managing routes, shuttles, and users.
+This project is a full-stack Shuttle Management System designed to provide efficient, cost-effective, and seamless transportation for students and staff across a university campus. It features shuttle booking, direct-route search, a points-based wallet, booking history, and an admin dashboard for managing routes, shuttles, and users.
 
 ---
 
@@ -17,8 +17,8 @@ This project is a full-stack Shuttle Management System designed to provide effic
 - Register and login with university email authentication
 - View and recharge digital wallet
 - Book shuttles between campus stops
-- Get best route suggestions (with transfer support)
-- View trip and transaction history
+- Compare direct routes, estimated pickup times, fares, and available seats
+- Cancel upcoming bookings and view booking and transaction history
 
 ### Admin
 
@@ -60,8 +60,8 @@ backend/
   routes/           # Express route definitions
   middlewares/      # Auth, admin, and other middleware
   config/           # DB and Redis config
-  dbData/           # Seed data for routes and stops
-  scripts/          # Utility scripts (e.g., seed.js)
+  fixtures/         # Seed data for campuses, users, stops, routes, and shuttles
+  scripts/          # Database setup and seed scripts
   server.js         # Main Express server
 frontend/
   src/
@@ -82,23 +82,41 @@ See [Local setup](docs/local-setup.md) to start MongoDB, Express, and React. The
 
 Use Node 22 and a MongoDB replica set. Redis is optional. Copy [backend/.env.example](backend/.env.example) to `backend/.env` and [frontend/.env.example](frontend/.env.example) to `frontend/.env`, then fill in the backend signing key and connection settings as needed.
 
+After installing the dependencies and local MongoDB binary, start the stack from the repository root.
+
+```sh
+node scripts/start-local.mjs
+```
+
+Seed the sample data from a second terminal on first run, then open the app. [Seed instructions](docs/sample-campus.md#load-both-campuses) · [Local app](http://127.0.0.1:5173/login)
+
+### Try the campus demo
+
+| Campus | Trip to search | Direct options on a fresh seed |
+| --- | --- | --- |
+| IIIT Jabalpur | Panini Hostel → LHTC | 4 |
+| IIT Kharagpur | Tech Market → Main Building | 3 |
+
+Book SAC Connector as Alice, then search again as Bob in a separate browser session to see one fewer available seat. Cancel Alice's booking to see the fare refunded and the seat released. Sign in as an admin from each campus to compare their listings. [Demo accounts and steps](docs/sample-campus.md#rehearse-booking-and-tenant-views)
+
 ---
 
 ## API Endpoints
 
 - **Auth:** `/api/auth/register`, `/api/auth/login`
-- **Wallet:** `/api/wallet`, `/api/wallet/recharge`, `/api/wallet/statement`
+- **Wallet:** `GET /api/wallet/get`, `/api/wallet/recharge`, `/api/wallet/statement`
 - **Shuttles:** `/api/shuttle` (admin CRUD)
-- **Routes:** `/api/route/best` (get best routes)
+- **Routes:** `POST /api/route/best-routes` (search direct routes)
 - **Stops:** `/api/stop` (CRUD)
-- **Booking:** `/api/booking` (user booking, history)
+- **Booking:** `POST /api/booking`, `GET /api/booking`, `POST /api/booking/cancel`
 
 ---
 
 ## Key Implementation Details
 
 - **Authentication:** JWT tokens, role-based middleware
-- **Caching:** Redis for stops and other frequently accessed data
+- **Caching:** Redis caches the stop list per campus. Successful admin changes clear that campus's cached list.
+- **Booking consistency:** MongoDB transactions keep seats, bookings, wallet balances, and ledger entries in sync during booking and cancellation.
 - **Error Handling:** Consistent error responses and logging
 - **OOP Principles:** Modular code, Mongoose models, and controllers
 - **System Monitoring:** Console logs, error tracking (add more as needed)
