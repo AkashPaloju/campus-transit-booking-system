@@ -1,132 +1,473 @@
 {
-  "university": {
-    "universityId": "IIITJ",
-    "universityName": "IIIT Jabalpur",
-    "universityLocation": "Jabalpur, Madhya Pradesh, India",
-    "universityDomain": "iiitdmj.ac.in"
-  },
-  "users": [
+  "campuses": [
     {
-      "name": "Alice",
-      "email": "alice@iiitdmj.ac.in",
-      "password": "Test@123",
-      "role": "student",
-      "walletBalance": 500
-    },
-    {
-      "name": "Bob",
-      "email": "bob@iiitdmj.ac.in",
-      "password": "Test@123",
-      "role": "student",
-      "walletBalance": 500
-    },
-    {
-      "name": "John Doe",
-      "email": "john.doe@iiitdmj.ac.in",
-      "password": "Test@123",
-      "role": "student",
-      "walletBalance": 500
-    },
-    {
-      "name": "Campus Admin",
-      "email": "admin@iiitdmj.ac.in",
-      "password": "Test@123",
-      "role": "admin",
-      "walletBalance": 0
-    }
-  ],
-  "stops": [
-    {
-      "key": "panini",
-      "name": "Panini Hostel",
-      "campusZone": "Residential",
-      "location": {
-        "lat": 23.175,
-        "lng": 80.026
-      }
-    },
-    {
-      "key": "sac",
-      "name": "Student Activity Center",
-      "campusZone": "Student Facilities",
-      "location": {
-        "lat": 23.176,
-        "lng": 80.027
-      }
-    },
-    {
-      "key": "lhtc",
-      "name": "LHTC",
-      "campusZone": "Academic",
-      "location": {
-        "lat": 23.177,
-        "lng": 80.028
-      }
-    }
-  ],
-  "routes": [
-    {
-      "key": "express",
-      "name": "LHTC Express",
-      "stopKeys": [
-        "panini",
-        "lhtc"
-      ],
-      "timingSlots": [
+      "university": {
+        "universityId": "IIITJ",
+        "universityName": "IIIT Jabalpur",
+        "universityLocation": "Jabalpur, Madhya Pradesh, India",
+        "universityDomain": "iiitdmj.ac.in"
+      },
+      "users": [
         {
-          "startTime": "08:00",
-          "endTime": "08:10",
-          "days": [
-            "Mon",
-            "Tue",
-            "Wed",
-            "Thu",
-            "Fri",
-            "Sat",
-            "Sun"
+          "name": "Alice",
+          "email": "alice@iiitdmj.ac.in",
+          "password": "Test@123",
+          "role": "student",
+          "walletBalance": 500
+        },
+        {
+          "name": "Bob",
+          "email": "bob@iiitdmj.ac.in",
+          "password": "Test@123",
+          "role": "student",
+          "walletBalance": 500
+        },
+        {
+          "name": "John Doe",
+          "email": "john.doe@iiitdmj.ac.in",
+          "password": "Test@123",
+          "role": "student",
+          "walletBalance": 500
+        },
+        {
+          "name": "Campus Admin",
+          "email": "admin@iiitdmj.ac.in",
+          "password": "Test@123",
+          "role": "admin",
+          "walletBalance": 0
+        }
+      ],
+      "stops": [
+        {
+          "key": "panini",
+          "name": "Panini Hostel",
+          "campusZone": "Residential",
+          "location": {
+            "lat": 23.175,
+            "lng": 80.026
+          }
+        },
+        {
+          "key": "sac",
+          "name": "Student Activity Center",
+          "campusZone": "Student Facilities",
+          "location": {
+            "lat": 23.176,
+            "lng": 80.027
+          }
+        },
+        {
+          "key": "lhtc",
+          "name": "LHTC",
+          "campusZone": "Academic",
+          "location": {
+            "lat": 23.177,
+            "lng": 80.028
+          }
+        },
+        {
+          "key": "vasishtha",
+          "name": "Vasishtha Hostel",
+          "campusZone": "Residential",
+          "location": {
+            "lat": 23.1763,
+            "lng": 80.0247
+          }
+        },
+        {
+          "key": "jagriti",
+          "name": "Jagriti Garden",
+          "campusZone": "Student Facilities",
+          "location": {
+            "lat": 23.178,
+            "lng": 80.0254
+          }
+        },
+        {
+          "key": "clc",
+          "name": "Core Lab Complex",
+          "campusZone": "Academic",
+          "location": {
+            "lat": 23.1783,
+            "lng": 80.0278
+          }
+        },
+        {
+          "key": "admin",
+          "name": "Administrative Block",
+          "campusZone": "Administration",
+          "location": {
+            "lat": 23.1794,
+            "lng": 80.0269
+          }
+        }
+      ],
+      "routes": [
+        {
+          "key": "express",
+          "name": "LHTC Express",
+          "stopKeys": [
+            "panini",
+            "lhtc"
+          ],
+          "timingSlots": [
+            {
+              "startTime": "08:00",
+              "endTime": "08:10",
+              "days": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ]
+            }
           ]
+        },
+        {
+          "key": "sac",
+          "name": "SAC Connector",
+          "stopKeys": [
+            "panini",
+            "sac",
+            "lhtc"
+          ],
+          "timingSlots": [
+            {
+              "startTime": "08:15",
+              "endTime": "08:30",
+              "days": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "academic",
+          "name": "Core Lab Connector",
+          "stopKeys": [
+            "panini",
+            "clc",
+            "lhtc"
+          ],
+          "timingSlots": [
+            {
+              "startTime": "08:30",
+              "endTime": "08:40",
+              "days": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "campus",
+          "name": "Campus Circle",
+          "stopKeys": [
+            "panini",
+            "vasishtha",
+            "jagriti",
+            "admin",
+            "lhtc"
+          ],
+          "timingSlots": [
+            {
+              "startTime": "08:45",
+              "endTime": "09:05",
+              "days": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "hostel-return",
+          "name": "Hostel Return",
+          "stopKeys": [
+            "lhtc",
+            "sac",
+            "panini"
+          ],
+          "timingSlots": [
+            {
+              "startTime": "17:10",
+              "endTime": "17:20",
+              "days": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ]
+            }
+          ]
+        }
+      ],
+      "shuttles": [
+        {
+          "shuttleNumber": "IIITJ-01",
+          "routeKey": "express",
+          "capacity": 12,
+          "occupancy": 0,
+          "active": true
+        },
+        {
+          "shuttleNumber": "IIITJ-02",
+          "routeKey": "sac",
+          "capacity": 3,
+          "occupancy": 0,
+          "active": true
+        },
+        {
+          "shuttleNumber": "IIITJ-03",
+          "routeKey": "academic",
+          "capacity": 8,
+          "occupancy": 0,
+          "active": true
+        },
+        {
+          "shuttleNumber": "IIITJ-04",
+          "routeKey": "campus",
+          "capacity": 16,
+          "occupancy": 0,
+          "active": true
+        },
+        {
+          "shuttleNumber": "IIITJ-05",
+          "routeKey": "hostel-return",
+          "capacity": 12,
+          "occupancy": 0,
+          "active": true
         }
       ]
     },
     {
-      "key": "sac",
-      "name": "SAC Connector",
-      "stopKeys": [
-        "panini",
-        "sac",
-        "lhtc"
-      ],
-      "timingSlots": [
+      "university": {
+        "universityId": "IITKGP",
+        "universityName": "IIT Kharagpur",
+        "universityLocation": "Kharagpur, West Bengal, India",
+        "universityDomain": "iitkgp.ac.in"
+      },
+      "users": [
         {
-          "startTime": "08:15",
-          "endTime": "08:30",
-          "days": [
-            "Mon",
-            "Tue",
-            "Wed",
-            "Thu",
-            "Fri",
-            "Sat",
-            "Sun"
+          "name": "Maya",
+          "email": "maya@iitkgp.ac.in",
+          "password": "Test@123",
+          "role": "student",
+          "walletBalance": 500
+        },
+        {
+          "name": "Arjun",
+          "email": "arjun@iitkgp.ac.in",
+          "password": "Test@123",
+          "role": "student",
+          "walletBalance": 500
+        },
+        {
+          "name": "Campus Admin",
+          "email": "admin@iitkgp.ac.in",
+          "password": "Test@123",
+          "role": "admin",
+          "walletBalance": 0
+        }
+      ],
+      "stops": [
+        {
+          "key": "tech-market",
+          "name": "Tech Market",
+          "campusZone": "Campus Services",
+          "location": {
+            "lat": 22.317,
+            "lng": 87.3039
+          }
+        },
+        {
+          "key": "gymkhana",
+          "name": "Technology Students’ Gymkhana",
+          "campusZone": "Student Facilities",
+          "location": {
+            "lat": 22.3204,
+            "lng": 87.307
+          }
+        },
+        {
+          "key": "library",
+          "name": "Central Library",
+          "campusZone": "Academic",
+          "location": {
+            "lat": 22.3191,
+            "lng": 87.3107
+          }
+        },
+        {
+          "key": "main",
+          "name": "Main Building",
+          "campusZone": "Academic",
+          "location": {
+            "lat": 22.3196,
+            "lng": 87.3092
+          }
+        },
+        {
+          "key": "stadium",
+          "name": "Tata Steel Sports Complex",
+          "campusZone": "Sports",
+          "location": {
+            "lat": 22.3219,
+            "lng": 87.3046
+          }
+        }
+      ],
+      "routes": [
+        {
+          "key": "express",
+          "name": "Main Building Express",
+          "stopKeys": [
+            "tech-market",
+            "main"
+          ],
+          "timingSlots": [
+            {
+              "startTime": "08:05",
+              "endTime": "08:10",
+              "days": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "gymkhana",
+          "name": "Gymkhana Connector",
+          "stopKeys": [
+            "tech-market",
+            "gymkhana",
+            "main"
+          ],
+          "timingSlots": [
+            {
+              "startTime": "08:20",
+              "endTime": "08:30",
+              "days": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "library",
+          "name": "Library Circuit",
+          "stopKeys": [
+            "tech-market",
+            "stadium",
+            "library",
+            "main"
+          ],
+          "timingSlots": [
+            {
+              "startTime": "08:35",
+              "endTime": "08:50",
+              "days": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "market-return",
+          "name": "Market Return",
+          "stopKeys": [
+            "main",
+            "library",
+            "tech-market"
+          ],
+          "timingSlots": [
+            {
+              "startTime": "17:15",
+              "endTime": "17:25",
+              "days": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ]
+            }
           ]
         }
+      ],
+      "shuttles": [
+        {
+          "shuttleNumber": "IITKGP-01",
+          "routeKey": "express",
+          "capacity": 14,
+          "occupancy": 0,
+          "active": true
+        },
+        {
+          "shuttleNumber": "IITKGP-02",
+          "routeKey": "gymkhana",
+          "capacity": 6,
+          "occupancy": 0,
+          "active": true
+        },
+        {
+          "shuttleNumber": "IITKGP-03",
+          "routeKey": "library",
+          "capacity": 10,
+          "occupancy": 0,
+          "active": true
+        },
+        {
+          "shuttleNumber": "IITKGP-04",
+          "routeKey": "market-return",
+          "capacity": 14,
+          "occupancy": 0,
+          "active": true
+        }
       ]
-    }
-  ],
-  "shuttles": [
-    {
-      "shuttleNumber": "IIITJ-01",
-      "routeKey": "express",
-      "capacity": 12,
-      "occupancy": 0,
-      "active": true
-    },
-    {
-      "shuttleNumber": "IIITJ-02",
-      "routeKey": "sac",
-      "capacity": 3,
-      "occupancy": 0,
-      "active": true
     }
   ]
 }

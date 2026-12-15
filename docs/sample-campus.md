@@ -1,49 +1,44 @@
 # Sample campus data
 
-## Prepare a sample database
+## Load both campuses
 
-Install dependencies, [start local MongoDB, and create the backend environment file](local-setup.md#run-the-local-servers) first. Run these commands from the repository root once for a new database.
-
-```sh
-demo_uri="$(node --env-file=backend/.env -p 'process.env.MONGODB_URI')"
-(cd backend && node scripts/seedSampleCampus.js "$demo_uri")
-```
-
-The seed accepts a fresh `shuttle_demo_*` database on `127.0.0.1:37017` and refuses to write to one with existing collections. Regular restarts reuse that database. If you deliberately want a separate rehearsal database, choose a different name in `backend/.env` before seeding. The older `npm run seed` command clears collections.
-
-After the sample seed succeeds, [start Express](local-setup.md#run-the-local-servers). It uses the MongoDB URI from the same environment file.
-
-## Edit the demo data
-
-The seed uses [the example fixture](../backend/fixtures/sample-campus.json) by default. It contains the university, fictional accounts, stops, schedules, routes, and shuttle capacities. Route `stopKeys` reference stops in travel order. Each shuttle's `routeKey` references a route. Stop coordinates, schedules, and capacities are demo values.
-
-For a custom setup, copy the example to the ignored `.local-demo/fixture.json` and edit it there. To load it, use the following seed command in place of the default seed command above.
+Install dependencies, [start the local MongoDB replica set, and create the backend environment file](local-setup.md#run-the-local-servers). From the repository root, seed a new database once.
 
 ```sh
-(cd backend && node scripts/seedSampleCampus.js "$demo_uri" ../.local-demo/fixture.json)
+campus_uri="$(node --env-file=backend/.env -p 'process.env.MONGODB_URI')"
+(cd backend && node scripts/seedSampleCampus.js "$campus_uri")
 ```
 
-Read the account names and passwords from the fixture you selected.
+To add the expanded network and IIT Kharagpur to an existing local database, keep the URI in `backend/.env` and run this instead.
 
-## Rehearse the seat update
+```sh
+campus_uri="$(node --env-file=backend/.env -p 'process.env.MONGODB_URI')"
+(cd backend && node scripts/seedSampleCampus.js "$campus_uri" --extend)
+```
 
-Open `http://127.0.0.1:5173/login` in separate browser profiles or use one regular window and one private window. Tabs in the same browser session share login storage.
+The script accepts the local `shuttle_demo_*` database on `127.0.0.1:37017`. With `--extend`, it adds missing campus records in one transaction and keeps existing accounts, bookings, wallet balances, and shuttle occupancy. It matches campuses by ID, stops and routes by name within the campus, and users and shuttles by email and shuttle number. Re-running it with the same fixture skips existing records. If Redis was already serving a cached stop list, the new stops appear after that key expires or is removed. Regular restarts reuse the same database. The older `npm run seed` command clears collections.
 
-| Account | Email | Local demo password |
+## Edit the fixture
+
+The [checked-in fixture](../backend/fixtures/sample-campus.json) holds both campuses, fictional accounts, stops, schedules, routes, and shuttle capacities. Each campus has its own stop and route keys. Route `stopKeys` are in travel order. Each shuttle's `routeKey` refers to a route in its own campus. Use `--extend` for additions and the admin dashboard for changes to existing records.
+
+The stop labels are based on institute landmarks. Coordinates are approximate. The route patterns, timetables and vehicle assignments are fictional. [IIITDM Jabalpur campus tour](https://360-tour.iiitdmj.ac.in/) · [IIITDM Jabalpur hostel list](https://www.iiitdmj.ac.in/students/hostels.php) · [IIITDM Jabalpur annual report](https://www.iiitdmj.ac.in/downloads/Annual%20Report/Annual%20Report%202019-20%20%28English%29.pdf#page=8) · [IIT Kharagpur campus map](https://student.iitkgp.ac.in/)
+
+For custom data, copy the fixture to an ignored file such as `.local-demo/fixture.json`, edit it, and pass that path after the URI.
+
+```sh
+(cd backend && node scripts/seedSampleCampus.js "$campus_uri" ../.local-demo/fixture.json)
+```
+
+## Rehearse booking and tenant views
+
+Open `http://127.0.0.1:5173/login` in separate browser profiles or use one regular window and one private window. Tabs in the same browser session share login storage. All accounts in the default fixture use `Test@123`.
+
+| Campus | Student accounts | Admin account |
 |---|---|---|
-| Alice | `alice@iiitdmj.ac.in` | `Test@123` |
-| Bob | `bob@iiitdmj.ac.in` | `Test@123` |
-| John Doe | `john.doe@iiitdmj.ac.in` | `Test@123` |
-| Campus Admin | `admin@iiitdmj.ac.in` | `Test@123` |
+| IIIT Jabalpur | `alice@iiitdmj.ac.in`, `bob@iiitdmj.ac.in`, `john.doe@iiitdmj.ac.in` | `admin@iiitdmj.ac.in` |
+| IIT Kharagpur | `maya@iitkgp.ac.in`, `arjun@iitkgp.ac.in` | `admin@iitkgp.ac.in` |
 
-1. Sign in as Alice and Bob in separate sessions. In both, search **Panini Hostel → LHTC**. **LHTC Express** costs 10 points and has **12/12** seats. **SAC Connector** costs 20 points and has **3/3**.
-2. As Alice, book **SAC Connector**. Open **Booking History** and **Wallet** to show the route, the 20-point debit and a balance of **480 points**.
-3. As Bob, click **Find Best Routes** again. SAC Connector now has **2/3** seats. John Doe can independently confirm the same count. This demonstrates shared inventory on a fresh search after a completed booking. The current app has no push refresh and simultaneous last-seat reservations have not been verified.
-
-## Rehearse the admin dashboard
-
-1. Sign in as Campus Admin. Admin login opens **Manage Users**.
-2. Open Alice's details after the student booking to show her **480-point** balance and **SAC Connector** booking.
-3. Use **Admin Dashboard** in the navbar to open **Manage Stops**, **Manage Routes**, and **Manage Shuttles**.
-
-After restarting against a newly seeded database, sign in again to pick up the new account IDs.
+1. As Alice and Bob, search **Panini Hostel → LHTC**. A fresh seed shows **LHTC Express**, **SAC Connector**, **Core Lab Connector**, and **Campus Circle**. Book **SAC Connector** as Alice. It costs 20 points and starts with three seats. As Bob, run **Find Best Routes** again to see one fewer seat. Check the actual starting balance and seat count if the database has already been used.
+2. As Maya, open the same booking screen. The stop selectors show IIT Kharagpur. Search **Tech Market → Main Building** to see **Main Building Express**, **Gymkhana Connector**, and **Library Circuit**.
+3. Sign in as each campus admin in turn. Compare **Manage Users**, **Manage Stops**, **Manage Routes**, and **Manage Shuttles** to show how those screens follow the signed-in campus.
