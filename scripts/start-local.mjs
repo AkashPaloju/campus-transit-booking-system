@@ -115,7 +115,7 @@ async function launch() {
   service("React", process.execPath, ["node_modules/vite/bin/vite.js", "--host", host, "--port", String(frontendPort), "--strictPort"], "frontend");
   await Promise.all([waitForPort("Express", backendPort), waitForPort("React", frontendPort)]);
   if (stopping) return;
-  console.log(`\nShuttle System is ready at http://${host}:${frontendPort}/. Press Ctrl+C to stop.\n`);
+  console.log(`\nCampus Transit Booking System is ready at http://${host}:${frontendPort}/. Press Ctrl+C to stop.\n`);
   await interrupted;
 }
 

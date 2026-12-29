@@ -1,4 +1,4 @@
-# Shuttle Management System (SMS)
+# Campus Transit Booking System
 
 A Smart Campus Transit Solution for Universities
 
@@ -6,7 +6,7 @@ A Smart Campus Transit Solution for Universities
 
 ## Overview
 
-This project is a full-stack Shuttle Management System designed to provide efficient, cost-effective, and seamless transportation for students and staff across a university campus. It features shuttle booking, direct-route search, a points-based wallet, booking history, and an admin dashboard for managing routes, shuttles, and users.
+This project is a full-stack Campus Transit Booking System designed to provide efficient, cost-effective, and seamless transportation for students and staff across a university campus. It features shuttle booking, direct-route search, a points-based wallet, booking history, and an admin dashboard for managing routes, shuttles, and users.
 
 ---
 

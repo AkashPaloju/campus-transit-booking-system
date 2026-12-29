@@ -28,7 +28,7 @@ const Navbar = () => {
           to="/"
           sx={{ flexGrow: 1, textDecoration: "none", color: "inherit" }}
         >
-          Shuttle Management System
+          Campus Transit Booking System
         </Typography>
 
         <Box>

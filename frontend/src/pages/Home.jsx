@@ -31,7 +31,7 @@ const Home = () => {
         {" "}
         <Container maxWidth="md">
           <Typography variant="h2" fontWeight="bold" color="#333" gutterBottom>
-            Shuttle Management System
+            Campus Transit Booking System
           </Typography>
           <Typography variant="h6" color="#333" paragraph>
             Book, manage, and track your campus shuttle with ease and
