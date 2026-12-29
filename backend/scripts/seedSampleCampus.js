@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
@@ -8,20 +9,6 @@ import Stop from "../models/Stop.js";
 import Route from "../models/Route.js";
 import Shuttle from "../models/Shuttle.js";
 import Transaction from "../models/Transaction.js";
-
-const { positionals: [uri = "", fixturePath], values: { extend } } = parseArgs({
-  allowPositionals: true,
-  options: { extend: { type: "boolean" } },
-});
-if (!/^mongodb:\/\/127\.0\.0\.1:37017\/shuttle_demo_[a-z0-9_]+(?:\?replicaSet=shuttle-local)?$/.test(uri)) {
-  throw new Error("Pass a shuttle_demo_* database URI on 127.0.0.1:37017.");
-}
-
-const fixture = JSON.parse(await readFile(
-  fixturePath || new URL("../fixtures/sample-campus.json", import.meta.url),
-  "utf8"
-));
-const campuses = fixture.campuses ?? [fixture];
 
 async function createMissing(Model, filter, fields, session) {
   const existing = await Model.findOne(filter).session(session);
@@ -111,25 +98,49 @@ async function seedCampus({ university, users, stops, routes, shuttles }, sessio
   }
 }
 
-try {
-  await mongoose.connect(uri, {
-    autoCreate: false,
-    autoIndex: false,
-    serverSelectionTimeoutMS: 5000,
-  });
-  if (!extend) {
-    const collections = await mongoose.connection.db.listCollections().toArray();
-    if (collections.length > 0) {
-      throw new Error("Database already contains collections. Pass --extend to add missing campus records.");
-    }
-  }
-
+export async function seedCampusFixtures(campuses) {
   await mongoose.connection.transaction(async (session) => {
     for (const campus of campuses) {
       await seedCampus(campus, session);
     }
   });
-  console.log(`Campus fixtures ready in ${mongoose.connection.name}: ${campuses.map(({ university }) => university.universityName).join(", ")}.`);
-} finally {
-  await mongoose.disconnect();
+}
+
+async function main() {
+  const { positionals: [uri = "", fixturePath], values: { extend } } = parseArgs({
+    allowPositionals: true,
+    options: { extend: { type: "boolean" } },
+  });
+  if (!/^mongodb:\/\/127\.0\.0\.1:37017\/shuttle_demo_[a-z0-9_]+(?:\?replicaSet=shuttle-local)?$/.test(uri)) {
+    throw new Error("Pass a shuttle_demo_* database URI on 127.0.0.1:37017.");
+  }
+
+  const fixture = JSON.parse(await readFile(
+    fixturePath || new URL("../fixtures/sample-campus.json", import.meta.url),
+    "utf8"
+  ));
+  const campuses = fixture.campuses ?? [fixture];
+
+  try {
+    await mongoose.connect(uri, {
+      autoCreate: false,
+      autoIndex: false,
+      serverSelectionTimeoutMS: 5000,
+    });
+    if (!extend) {
+      const collections = await mongoose.connection.db.listCollections().toArray();
+      if (collections.length > 0) {
+        throw new Error("Database already contains collections. Pass --extend to add missing campus records.");
+      }
+    }
+
+    await seedCampusFixtures(campuses);
+    console.log(`Campus fixtures ready in ${mongoose.connection.name}: ${campuses.map(({ university }) => university.universityName).join(", ")}.`);
+  } finally {
+    await mongoose.disconnect();
+  }
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  await main();
 }

@@ -101,6 +101,20 @@ Book SAC Connector as Alice, then search again as Bob in a separate browser sess
 
 ---
 
+## Run the integration tests
+
+Install backend dependencies and the repo-local MongoDB binary using the setup guide. The tests also need `redis-server` on your PATH. To supply a different binary, set `TEST_MONGOD_BIN` or `TEST_REDIS_BIN` to its absolute path. [Local setup guide](docs/local-setup.md)
+
+From the repository root, run
+
+```sh
+npm --prefix backend test
+```
+
+The suite starts MongoDB as a single-member replica set, Redis, and Express on temporary loopback ports. It seeds both campuses in a throwaway database and cleans up the services and data afterward. The checks cover campus-scoped reads and writes, rejected requests leaving stored data intact, booking and refund behavior, the concurrent last-seat race, and campus-specific Redis invalidation. [Integration tests](backend/test/tenant-isolation.test.js)
+
+---
+
 ## API Endpoints
 
 - **Auth:** `/api/auth/register`, `/api/auth/login`
