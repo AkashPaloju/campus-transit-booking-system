@@ -1,20 +1,12 @@
-import User from "../models/User.js";
-
-const adminMiddleware = async (req, res, next) => {
-  try {
-    if (!req.user || !req.user.userId) {
-      return res.status(401).json({ msg: "Not authenticated" });
-    }
-    const user = await User.findById(req.user.userId);
-    if (!user || user.role !== "admin") {
-      return res.status(403).json({ msg: "Access denied: Admins only" });
-    }
-    req.universityId = user.universityId; // Store universityId for further use
-
-    next();
-  } catch (err) {
-    return res.status(500).json({ msg: "Server error" });
+const adminMiddleware = (req, res, next) => {
+  if (!req.user?.userId || !req.universityId) {
+    return res.status(401).json({ msg: "Not authenticated" });
   }
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ msg: "Access denied: Admins only" });
+  }
+
+  next();
 };
 
 export default adminMiddleware;

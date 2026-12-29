@@ -1,12 +1,14 @@
 import Shuttle, { isNonNegativeSafeInteger } from "../models/Shuttle.js";
 import mongoose from "mongoose";
+import Route from "../models/Route.js";
+import Stop from "../models/Stop.js";
 
 const getAllShuttles = async (req, res) => {
   try {
     const universityId = req.universityId; // from admin middleware
 
     const shuttles = await Shuttle.find({ universityId: universityId })
-      .populate('currentRoute', 'name')
+      .populate({ path: "currentRoute", select: "name", match: { universityId } })
       .sort({ shuttleNumber: 1 });
 
     if (!shuttles || shuttles.length === 0) {
@@ -34,10 +36,16 @@ const getShuttleById = async (req, res) => {
     const shuttle = await Shuttle.findOne({ 
       _id: shuttleId, 
       universityId: universityId 
-    }).populate('currentRoute', 'name stops');
+    }).populate({ path: "currentRoute", select: "name stops", match: { universityId } });
 
     if (!shuttle) {
       return res.status(404).json({ msg: "Shuttle not found" });
+    }
+
+    if (shuttle.currentRoute) {
+      const stops = await Stop.find({ _id: { $in: shuttle.currentRoute.stops }, universityId }).select("_id").lean();
+      const allowed = new Set(stops.map(({ _id }) => String(_id)));
+      shuttle.currentRoute.stops = shuttle.currentRoute.stops.filter((id) => allowed.has(String(id)));
     }
 
     res.json({ shuttle });
@@ -68,9 +76,11 @@ const createShuttle = async (req, res) => {
       return res.status(400).json({ msg: "Shuttle with this number already exists" });
     }
 
-    // Validate currentRoute if provided
-    if (currentRoute && !mongoose.Types.ObjectId.isValid(currentRoute)) {
+    if (currentRoute && !mongoose.isObjectIdOrHexString(currentRoute)) {
       return res.status(400).json({ msg: "Invalid route ID" });
+    }
+    if (currentRoute && !(await Route.exists({ _id: currentRoute, universityId }))) {
+      return res.status(404).json({ msg: "Route not found" });
     }
 
     // Create new shuttle
@@ -122,9 +132,11 @@ const updateShuttle = async (req, res) => {
       return res.status(400).json({ msg: "Occupancy must be a non-negative whole number" });
     }
 
-    // Validate currentRoute if provided
-    if (currentRoute && !mongoose.Types.ObjectId.isValid(currentRoute)) {
+    if (currentRoute && !mongoose.isObjectIdOrHexString(currentRoute)) {
       return res.status(400).json({ msg: "Invalid route ID" });
+    }
+    if (currentRoute && !(await Route.exists({ _id: currentRoute, universityId }))) {
+      return res.status(404).json({ msg: "Route not found" });
     }
 
     // Build update object
@@ -141,7 +153,7 @@ const updateShuttle = async (req, res) => {
       { _id: shuttleId, universityId: universityId },
       updateData,
       { new: true, runValidators: true }
-    ).populate('currentRoute', 'name');
+    ).populate({ path: "currentRoute", select: "name", match: { universityId } });
 
     if (!updatedShuttle) {
       return res.status(404).json({ msg: "Shuttle not found" });

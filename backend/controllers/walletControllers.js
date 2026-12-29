@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import User from "../models/User.js";
 import Transaction from "../models/Transaction.js";
 
@@ -48,7 +49,10 @@ const updateWalletBalance = async (req, res) => {
     if (!userId || !amount) {
       return res.status(400).json({ msg: "userId and amount required" });
     }
-    const user = await User.findById(userId);
+    if (!mongoose.isObjectIdOrHexString(userId)) {
+      return res.status(400).json({ msg: "Invalid user ID" });
+    }
+    const user = await User.findOne({ _id: userId, universityId: req.universityId });
     if (!user) return res.status(404).json({ msg: "User not found" });
     user.walletBalance += amount;
     await user.save();
@@ -118,7 +122,7 @@ const getWalletStatement = async (req, res) => {
 // Admin: get all users' wallets
 const getAllWallets = async (req, res) => {
   try {
-    const users = await User.find({}, "name email walletBalance");
+    const users = await User.find({ universityId: req.universityId }, "name email walletBalance");
     res.json(users);
   } catch (err) {
     res.status(500).json({ msg: "Server error" });

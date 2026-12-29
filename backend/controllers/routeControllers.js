@@ -1,7 +1,7 @@
+import mongoose from "mongoose";
 import Route from "../models/Route.js";
 import Stop from "../models/Stop.js";
 import Shuttle, { hasAvailableSeat } from "../models/Shuttle.js";
-import User from "../models/User.js";
 import { calculateFare, calculateArrivalTimeAtStop, calculateTravelTime } from "../utils/fareAndTimeCalculator.js";
 
 // Get routes according to the selected source and destination stops by the user
@@ -12,10 +12,13 @@ const getBestRoutes = async (req, res) => {
     if (!source || !destination) {
       return res.status(400).json({ msg: "Source and destination are required" });
     }
+    if (!mongoose.isObjectIdOrHexString(source) || !mongoose.isObjectIdOrHexString(destination)) {
+      return res.status(400).json({ msg: "Invalid source or destination stop ID" });
+    }
+    const { universityId } = req;
 
-    // Find all routes containing both source and destination stops
-    const routes = await Route.find({ stops: { $all: [source, destination] } })
-      .populate('stops')
+    const routes = await Route.find({ universityId, stops: { $all: [source, destination] } })
+      .populate({ path: "stops", match: { universityId }, retainNullValues: true })
       .sort({ name: 1 });
 
     if (!routes || routes.length === 0) {
@@ -25,6 +28,7 @@ const getBestRoutes = async (req, res) => {
     const matchedRoutes = [];
 
     for (const route of routes) {
+      if (route.stops.some((stop) => !stop)) continue;
       const stopIds = route.stops.map(stop => stop._id.toString());
       const sourceIndex = stopIds.indexOf(source);
       const destIndex = stopIds.indexOf(destination);
@@ -33,7 +37,7 @@ const getBestRoutes = async (req, res) => {
         continue; // invalid route order
       }
 
-      const shuttle = await Shuttle.findOne({ currentRoute: route._id });
+      const shuttle = await Shuttle.findOne({ currentRoute: route._id, universityId });
       if (!shuttle || !hasAvailableSeat(shuttle)) continue;
 
       const estimatedTime = calculateTravelTime(route, source, destination);
@@ -129,7 +133,7 @@ const getAllRoutes = async (req, res) => {
     const universityId = req.universityId; // from admin middleware
 
     const routes = await Route.find({ universityId })
-      .populate('stops', 'name location campusZone')
+      .populate({ path: "stops", select: "name location campusZone", match: { universityId } })
       .sort({ name: 1 });
 
     if (!routes || routes.length === 0) {
@@ -151,7 +155,7 @@ const getRouteById = async (req, res) => {
     const universityId = req.universityId; // from admin middleware
 
     const route = await Route.findOne({ _id: routeId, universityId })
-      .populate('stops', 'name location campusZone');
+      .populate({ path: "stops", select: "name location campusZone", match: { universityId } });
 
     if (!route) {
       return res.status(404).json({ msg: "Route not found" });
@@ -206,7 +210,7 @@ const updateRoute = async (req, res) => {
         optimizedFor: optimizedFor || []
       },
       { new: true }
-    ).populate('stops', 'name location campusZone');
+    ).populate({ path: "stops", select: "name location campusZone", match: { universityId } });
 
     if (!route) {
       return res.status(404).json({ msg: "Route not found" });
@@ -226,8 +230,13 @@ const deleteRoute = async (req, res) => {
     const routeId = req.params.id;
     const universityId = req.universityId; // from admin middleware
 
-    // Check if any shuttle is currently assigned to this route
-    const shuttleOnRoute = await Shuttle.findOne({ currentRoute: routeId });
+    if (!mongoose.isObjectIdOrHexString(routeId)) {
+      return res.status(400).json({ msg: "Invalid route ID" });
+    }
+    if (!(await Route.exists({ _id: routeId, universityId }))) {
+      return res.status(404).json({ msg: "Route not found" });
+    }
+    const shuttleOnRoute = await Shuttle.exists({ currentRoute: routeId, universityId });
     if (shuttleOnRoute) {
       return res.status(400).json({ 
         msg: "Cannot delete route. A shuttle is currently assigned to this route. Please reassign the shuttle first." 

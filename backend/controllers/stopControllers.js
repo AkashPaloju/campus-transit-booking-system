@@ -1,5 +1,5 @@
+import mongoose from "mongoose";
 import Stop from "../models/Stop.js";
-import User from "../models/User.js";
 import redisClient from "../config/redisClient.js";
 
 const stopCacheKey = (universityId) => `stops:${universityId}`;
@@ -17,9 +17,7 @@ const invalidateStopCache = async (universityId) => {
 // Get all stops available in the university of the logged-in user
 const getAllStops = async (req, res) => {
   try {
-    const userId = req.user.userId; // from auth middleware
-    const user = await User.findById(userId);
-    const universityId = user.universityId;
+    const { universityId } = req;
 
     const cacheKey = stopCacheKey(universityId);
     if (redisClient?.isReady) {
@@ -55,7 +53,10 @@ const getAllStops = async (req, res) => {
 const getStopById = async (req, res) => {
   try {
     const stopId = req.params.id;
-    const stop = await Stop.findOne({ _id: stopId });
+    if (!mongoose.isObjectIdOrHexString(stopId)) {
+      return res.status(400).json({ msg: "Invalid stop ID" });
+    }
+    const stop = await Stop.findOne({ _id: stopId, universityId: req.universityId });
     if (!stop) {
       return res.status(404).json({ msg: "Stop not found" });
     }
@@ -81,9 +82,7 @@ const createStop = async (req, res) => {
       name,
       universityId
     });
-    const existingStopWithLocation = await Stop.findOne({
-      location
-    });
+    const existingStopWithLocation = await Stop.findOne({ location, universityId });
     if (existingStopWithName || existingStopWithLocation) {
       return res.status(400).json({ msg: "Stop already exists" });
     }

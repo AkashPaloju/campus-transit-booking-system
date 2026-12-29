@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Route from '../models/Route.js';
+import Stop from '../models/Stop.js';
 import Shuttle, { hasAvailableSeat } from '../models/Shuttle.js';
 import Booking from '../models/Booking.js';
 import Transaction from '../models/Transaction.js';
@@ -14,22 +15,33 @@ class BookingError extends Error {
 }
 
 const createBooking = async (req, res) => {
-  const { sourceStopId, destinationStopId, routeId } = req.body;
-  const userId = req.user.userId;
+  const { sourceStopId, destinationStopId, routeId } = req.body ?? {};
+  const { userId } = req.user;
+  const { universityId } = req;
 
-  if (!sourceStopId || !destinationStopId || !routeId || sourceStopId === destinationStopId) {
+  if (
+    ![sourceStopId, destinationStopId, routeId].every((id) => mongoose.isObjectIdOrHexString(id)) ||
+    sourceStopId === destinationStopId
+  ) {
     return res.status(400).json({ msg: "Invalid source, destination or route" });
   }
 
   try {
     const { fare, estimatedTime } = await mongoose.connection.transaction(async (session) => {
-      const route = await Route.findById(routeId).session(session);
+      const route = await Route.findOne({ _id: routeId, universityId }).session(session);
       if (!route) throw new BookingError(404, "Route not found");
+
+      const stopIds = [...new Set([...route.stops.map(String), sourceStopId, destinationStopId])];
+      const campusStopCount = await Stop.countDocuments({
+        _id: { $in: stopIds },
+        universityId,
+      }).session(session);
+      if (campusStopCount !== stopIds.length) throw new BookingError(404, "Route not found");
 
       const fare = calculateFare(route, sourceStopId, destinationStopId);
       if (fare === null) throw new BookingError(400, "Invalid stop order for selected route");
 
-      const shuttle = await Shuttle.findOne({ currentRoute: route._id }).session(session);
+      const shuttle = await Shuttle.findOne({ currentRoute: route._id, universityId }).session(session);
       if (!shuttle) throw new BookingError(400, "No shuttle available on selected route");
       if (!hasAvailableSeat(shuttle)) {
         throw new BookingError(409, "No seats available on the selected shuttle");
@@ -44,6 +56,7 @@ const createBooking = async (req, res) => {
         {
           _id: shuttle._id,
           currentRoute: route._id,
+          universityId,
           active: true,
           $expr: { $lte: [nextOccupancy, "$capacity"] },
         },
@@ -55,7 +68,7 @@ const createBooking = async (req, res) => {
       }
 
       const debit = await User.updateOne(
-        { _id: userId, walletBalance: { $gte: fare } },
+        { _id: userId, universityId, walletBalance: { $gte: fare } },
         { $inc: { walletBalance: -fare } },
         { session }
       );
@@ -103,6 +116,7 @@ const createBooking = async (req, res) => {
 const cancelBooking = async (req, res) => {
   const { bookingId } = req.body ?? {};
   const { userId } = req.user;
+  const { universityId } = req;
 
   if (!mongoose.isObjectIdOrHexString(bookingId)) {
     return res.status(400).json({ msg: "Invalid booking ID" });
@@ -122,7 +136,7 @@ const cancelBooking = async (req, res) => {
       }
 
       const release = await Shuttle.updateOne(
-        { _id: booking.shuttleId, occupancy: { $gt: 0 } },
+        { _id: booking.shuttleId, universityId, occupancy: { $gt: 0 } },
         { $inc: { occupancy: -1 } },
         { session }
       );
@@ -131,7 +145,7 @@ const cancelBooking = async (req, res) => {
       }
 
       const refund = await User.updateOne(
-        { _id: userId },
+        { _id: userId, universityId },
         { $inc: { walletBalance: booking.fare } },
         { session }
       );
@@ -158,16 +172,19 @@ const cancelBooking = async (req, res) => {
   }
 };
 
-// Get all bookings for the current user, with populated shuttle, route, and stop names
+function findBookings(filter, universityId) {
+  const match = { universityId };
+  return Booking.find(filter)
+    .populate({ path: "shuttleId", select: "shuttleNumber", match })
+    .populate({ path: "routeId", select: "name", match })
+    .populate({ path: "sourceStopId", select: "name", match })
+    .populate({ path: "destinationStopId", select: "name", match });
+}
+
 const getUserBookings = async (req, res) => {
   try {
-    const userId = req.user.userId; // from auth middleware
-    const bookings = await Booking.find({ userId })
-      .sort({ createdAt: -1 })
-      .populate({ path: "shuttleId", select: "shuttleNumber" })
-      .populate({ path: "routeId", select: "name" })
-      .populate({ path: "sourceStopId", select: "name" })
-      .populate({ path: "destinationStopId", select: "name" });
+    const bookings = await findBookings({ userId: req.user.userId }, req.universityId)
+      .sort({ createdAt: -1 });
     res.json({ bookings });
   } catch (err) {
     console.error("Error fetching user bookings:", err);
@@ -175,15 +192,29 @@ const getUserBookings = async (req, res) => {
   }
 };
 
+const getAdminUserBookings = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { universityId } = req;
+    if (!mongoose.isObjectIdOrHexString(userId)) {
+      return res.status(400).json({ msg: "Invalid user ID" });
+    }
+    if (!(await User.exists({ _id: userId, universityId }))) {
+      return res.status(404).json({ msg: "User not found" });
+    }
+
+    const bookings = await findBookings({ userId }, universityId).sort({ createdAt: -1 });
+    res.json({ bookings });
+  } catch (err) {
+    console.error("Error fetching user bookings for admin:", err);
+    res.status(500).json({ msg: "Server Error" });
+  }
+};
+
 const getUpcomingBookings = async (req, res) => {
   try {
-    const userId = req.user.userId; // from auth middleware
-    const bookings = await Booking.find({ userId, status: 'upcoming' })
-      .sort({ rideStartTime: 1 }) // Sort by ride start time
-      .populate({ path: "shuttleId", select: "shuttleNumber" })
-      .populate({ path: "routeId", select: "name" })
-      .populate({ path: "sourceStopId", select: "name" })
-      .populate({ path: "destinationStopId", select: "name" });
+    const bookings = await findBookings({ userId: req.user.userId, status: "upcoming" }, req.universityId)
+      .sort({ rideStartTime: 1 });
     res.json({ bookings });
   } catch (err) {
     console.error("Error fetching upcoming bookings:", err);
@@ -195,5 +226,6 @@ export const bookingControllers = {
   createBooking,
   cancelBooking,
   getUserBookings,
+  getAdminUserBookings,
   getUpcomingBookings
 };

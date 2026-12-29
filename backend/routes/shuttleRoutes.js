@@ -10,6 +10,6 @@ router.get("/:id", authMiddleware, adminMiddleware, shuttleControllers.getShuttl
 router.put("/:id", authMiddleware, adminMiddleware, shuttleControllers.updateShuttle);
 router.delete("/:id", authMiddleware, adminMiddleware, shuttleControllers.deleteShuttle);
 router.patch("/:id/status", authMiddleware, adminMiddleware, shuttleControllers.updateShuttleStatus);
-router.patch("/:id/occupancy", authMiddleware, shuttleControllers.updateShuttleOccupancy);
+router.patch("/:id/occupancy", authMiddleware, adminMiddleware, shuttleControllers.updateShuttleOccupancy);
 
 export default router;
